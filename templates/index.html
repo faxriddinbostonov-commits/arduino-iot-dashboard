@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arduino IoT Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #ffffff;
+            color: #111827;
+            margin: 0;
+            padding: 24px 32px;
+        }
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin: 0 0 6px 0;
+        }
+        .status {
+            font-size: 0.95rem;
+            margin-bottom: 16px;
+            font-weight: 500;
+        }
+        .connected { color: #15803d; }
+        .disconnected { color: #b91c1c; }
+        .chart-box {
+            width: 100%;
+            height: 340px;
+            margin-bottom: 24px;
+        }
+        .sensor-list {
+            border-top: 1px solid #e5e7eb;
+        }
+        .sensor-row {
+            padding: 12px 4px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 0.92rem;
+            line-height: 1.45;
+        }
+        .sensor-title {
+            font-weight: 600;
+            color: #1f2937;
+        }
+        .sensor-values {
+            color: #374151;
+        }
+    </style>
+</head>
+<body>
+<h1>Arduino IoT Dashboard</h1>
+<div id="mqtt-status" class="status disconnected">MQTT disconnected</div>
+
+<div class="chart-box">
+    <canvas id="tempChart"></canvas>
+</div>
+
+<div class="sensor-list">
+    <div class="sensor-row">
+        <div class="sensor-title">thermo</div>
+        <div class="sensor-values" id="val-thermo">Waiting for data...</div>
+    </div>
+    <div class="sensor-row">
+        <div class="sensor-title">distance</div>
+        <div class="sensor-values" id="val-distance">Waiting for data...</div>
+    </div>
+    <div class="sensor-row">
+        <div class="sensor-title">knob</div>
+        <div class="sensor-values" id="val-knob">Waiting for data...</div>
+    </div>
+    <div class="sensor-row">
+        <div class="sensor-title">movement</div>
+        <div class="sensor-values" id="val-movement">Waiting for data...</div>
+    </div>
+    <div class="sensor-row">
+        <div class="sensor-title">buttons</div>
+        <div class="sensor-values" id="val-buttons">Waiting for data...</div>
+    </div>
+</div>
+
+<script>
+    const ctx = document.getElementById('tempChart').getContext('2d');
+    const tempChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Temperature (C)',
+                data: [],
+                borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                borderWidth: 1.8,
+                pointRadius: 2,
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            scales: {
+                x: {
+                    ticks: { maxRotation: 45, minRotation: 45, font: { size: 10 } }
+                },
+                y: {
+                    beginAtZero: false
+                }
+            }
+        }
+    });
+
+    function formatFields(obj) {
+        return Object.entries(obj)
+            .map(([k, v]) => `${k}: ${v}`)
+            .join('<br>');
+    }
+
+    async function fetchData() {
+        try {
+            const res = await fetch('/api/data');
+            const data = await res.json();
+
+            const statusEl = document.getElementById('mqtt-status');
+            if (data.connected) {
+                statusEl.textContent = 'MQTT connected';
+                statusEl.className = 'status connected';
+            } else {
+                statusEl.textContent = 'MQTT disconnected';
+                statusEl.className = 'status disconnected';
+            }
+
+            if (Array.isArray(data.history)) {
+                tempChart.data.labels = data.history.map(item => item.time);
+                tempChart.data.datasets[0].data = data.history.map(item => item.temperature);
+                tempChart.update();
+            }
+
+            const s = data.sensors || {};
+            if (s['arduino/thermo']) {
+                document.getElementById('val-thermo').innerHTML = formatFields(s['arduino/thermo']);
+            }
+            if (s['arduino/distance']) {
+                document.getElementById('val-distance').innerHTML = formatFields(s['arduino/distance']);
+            }
+            if (s['arduino/knob']) {
+                document.getElementById('val-knob').innerHTML = formatFields(s['arduino/knob']);
+            }
+            if (s['arduino/movement']) {
+                document.getElementById('val-movement').innerHTML = formatFields(s['arduino/movement']);
+            }
+            if (s['arduino/buttons']) {
+                document.getElementById('val-buttons').innerHTML = formatFields(s['arduino/buttons']);
+            }
+        } catch (err) {
+            const statusEl = document.getElementById('mqtt-status');
+            statusEl.textContent = 'Dashboard offline';
+            statusEl.className = 'status disconnected';
+        }
+    }
+
+    fetchData();
+    setInterval(fetchData, 1000);
+</script>
+</body>
+</html>
