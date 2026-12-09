@@ -25,7 +25,15 @@ pipeline {
 
         stage('3. Execute Automated Tests') {
             steps {
-                sh 'pytest -v'
+                sh '''
+                    python3 -m venv .venv || pip install --break-system-packages -r requirements.txt
+                    if [ -f ".venv/bin/pytest" ]; then
+                        .venv/bin/pip install -q -r requirements.txt
+                        .venv/bin/pytest -v
+                    else
+                        pytest -v
+                    fi
+                '''
             }
         }
 
