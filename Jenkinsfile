@@ -37,14 +37,10 @@ pipeline {
 
         stage('5. Deploy Application') {
             steps {
-                sh """
-                    docker stop ${CONTAINER_NAME} || true
-                    docker rm ${CONTAINER_NAME} || true
-                    docker run -d --name ${CONTAINER_NAME} --restart unless-stopped -p 5000:5000 ${IMAGE_NAME}:latest
-                """
+                sh "docker rm -f ${CONTAINER_NAME} >/dev/null 2>&1 || true && docker run -d --name ${CONTAINER_NAME} --restart unless-stopped -p 5000:5000 ${IMAGE_NAME}:latest"
             }
         }
-
+ы
         stage('6. Verify Application Availability') {
             steps {
                 sh """
