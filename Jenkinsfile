@@ -23,23 +23,15 @@ pipeline {
             }
         }
 
-        stage('3. Execute Automated Tests') {
+        stage('3. Build Docker Image') {
             steps {
-                sh '''
-                    python3 -m venv .venv || pip install --break-system-packages -r requirements.txt
-                    if [ -f ".venv/bin/pytest" ]; then
-                        .venv/bin/pip install -q -r requirements.txt
-                        .venv/bin/pytest -v
-                    else
-                        pytest -v
-                    fi
-                '''
+                sh "docker build -t ${IMAGE_NAME}:latest ."
             }
         }
 
-        stage('4. Build Docker Image') {
+        stage('4. Execute Automated Tests') {
             steps {
-                sh "docker build -t ${IMAGE_NAME}:latest ."
+                sh "docker run --rm ${IMAGE_NAME}:latest pytest -v"
             }
         }
 
