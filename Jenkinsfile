@@ -37,16 +37,14 @@ pipeline {
 
         stage('5. Deploy Application') {
             steps {
-                sh "docker rm -f ${CONTAINER_NAME} >/dev/null 2>&1 || true && docker run -d --name ${CONTAINER_NAME} --restart unless-stopped -p 5000:5000 ${IMAGE_NAME}:latest"
+                sh "docker rm -f ${CONTAINER_NAME} || true"
+                sh "docker run -d --name ${CONTAINER_NAME} --restart unless-stopped -p 5000:5000 ${IMAGE_NAME}:latest"
             }
         }
-ы
+
         stage('6. Verify Application Availability') {
             steps {
-                sh """
-                    sleep 3
-                    python3 -c "import urllib.request; assert urllib.request.urlopen('http://localhost:5000/').status == 200; assert urllib.request.urlopen('http://localhost:5000/api/data').status == 200; print('Deployment verified successfully!')"
-                """
+                sh "sleep 3 && python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:5000/'); urllib.request.urlopen('http://localhost:5000/api/data')\""
             }
         }
     }
